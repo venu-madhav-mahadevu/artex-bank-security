@@ -1,8 +1,9 @@
 # ============================================================================
-#  ARTEX security gates — tailored to this repo (a static GitHub Pages site
-#  with a reference secure-code baseline in secure-starter/).
-#  No change merges to main until every applicable gate passes.
-#  The full 7-gate template for an APPLICATION repo lives in /Jenkinsfile.
+#  ARTEX security gates — the full 7-gate pipeline.
+#  No change merges to main until all 7 gates pass. Any gate failure stops the
+#  run and names the exact item to fix.
+#  NOTE: this repo is a static docs site, so gates 4-6 have little/nothing to
+#  scan here and pass cleanly — on an application repo they do the real work.
 # ============================================================================
 name: ARTEX security gates
 
@@ -21,57 +22,57 @@ jobs:
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0   # full history so the secrets scan can see past commits
+          fetch-depth: 0
 
       # ---- GATE 1 · Secrets scan -------------------------------------------
-      # No private passwords/keys/tokens in code. The public Firebase web key
-      # and documented EXAMPLE secrets are allow-listed in .gitleaks.toml.
-      - name: "Gate 1 · Secrets scan (gitleaks)"
+      - name: "Gate 1 · Secrets scan"
         uses: gitleaks/gitleaks-action@v2
         env:
           GITLEAKS_CONFIG: .gitleaks.toml
           GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
 
+      # ---- GATE 2 · Exposed surface inventory ------------------------------
+      - name: "Gate 2 · Exposed surface inventory"
+        run: bash security/list-endpoints.sh security/approved-endpoints.txt security-reports secure-starter
+
+      # ---- GATE 3 · Default credentials & MFA ------------------------------
+      - name: "Gate 3 · Default credentials & MFA"
+        run: |
+          bash security/check-default-creds.sh secure-starter
+          bash security/check-admin-mfa.sh secure-starter
+
+      # ---- GATE 4 · Dependencies, containers & patches ---------------------
+      - name: "Gate 4 · Dependencies & patches (Trivy)"
+        uses: aquasecurity/trivy-action@0.24.0
+        with:
+          scan-type: fs
+          scanners: vuln
+          severity: CRITICAL,HIGH
+          ignore-unfixed: true
+          exit-code: "1"
+
+      # ---- GATE 5 · Infrastructure-as-Code ---------------------------------
+      - name: "Gate 5 · Infrastructure-as-Code (Checkov)"
+        uses: bridgecrewio/checkov-action@v12
+        with:
+          directory: .
+          quiet: true
+          soft_fail: false
+
+      # ---- GATE 6 · Least privilege ----------------------------------------
+      - name: "Gate 6 · Least privilege"
+        run: bash security/check-least-privilege.sh secure-starter
+
+      # ---- GATE 7 · Production config ---------------------------------------
+      - name: "Gate 7 · Production config"
+        run: bash security/check-prod-config.sh secure-starter
+
+      # ---- Supplementary · static-site page integrity ----------------------
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
-
-      # ---- GATE 2 · Page & link integrity ----------------------------------
-      # Every internal link/src in report/*.html must resolve (no dead pages).
-      - name: "Gate 2 · Internal link & page integrity"
+      - name: "Check · internal link & page integrity"
         run: python3 tools/check_links.py report
 
-      # ---- GATE 3 · Secure-baseline code scan ------------------------------
-      # The reference app code (secure-starter/) must stay clean of the ARTEX
-      # weakness patterns. Report is kept as a build artifact.
-      - name: "Gate 3 · ARTEX pattern scan (secure-starter)"
-        run: bash check-code.sh secure-starter | tee artex-scan.txt
-
-      # ---- GATE 4 · No private secrets / debug left on ---------------------
-      - name: "Gate 4 · Exposed-content & prod-config check"
-        run: |
-          set -e
-          hits=$(grep -rInE 'sk_live_[0-9A-Za-z]{20,}' report secure-starter | grep -vi EXAMPLE || true)
-          if [ -n "$hits" ]; then echo "$hits"; echo "FAIL: live secret-looking key found"; exit 1; fi
-          dbg=$(grep -rInE 'DEBUG[[:space:]]*=[[:space:]]*True' secure-starter || true)
-          if [ -n "$dbg" ]; then echo "$dbg"; echo "FAIL: debug left enabled in secure-starter"; exit 1; fi
-          echo "No private secrets or debug flags left on. OK"
-
-      - name: Upload ARTEX scan report
-        if: always()
-        uses: actions/upload-artifact@v4
-        with:
-          name: artex-scan
-          path: artex-scan.txt
-          if-no-files-found: ignore
-
-# ----------------------------------------------------------------------------
-#  Gates intentionally NOT run here (not applicable to a static docs site):
-#    - Dependency audit (npm/pip-audit): no package manifests in this repo
-#    - Infrastructure-as-Code (checkov/tfsec): no cloud IaC in this repo
-#    - Least-privilege IAM review: no cloud roles in this repo
-#  Enable those in an application repo — see the full template in /Jenkinsfile.
-#
-#  DEPLOY: the site publishes via GitHub Pages from main once these gates pass
-#  (Pages source unchanged). Protect 'main' and mark this job a required check.
-# ----------------------------------------------------------------------------
+#  DEPLOY: the site ships via GitHub Pages from main once these gates pass.
+#  Protect 'main' and mark this job a required status check.

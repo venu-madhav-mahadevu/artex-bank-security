@@ -1,0 +1,2 @@
+# Approved endpoints for the secure-starter reference app (Gate 2).
+/login
