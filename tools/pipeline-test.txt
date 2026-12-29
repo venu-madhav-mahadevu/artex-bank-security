@@ -1,0 +1,2 @@
+Pipeline trigger test — 2026-12-29T05:42:06Z
+Safe placeholder file to watch the security gates run.
