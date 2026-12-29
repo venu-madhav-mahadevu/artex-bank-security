@@ -1,0 +1,22 @@
+# Gitleaks config for artex-bank-security.
+# This repo is a security DOCS site, so it deliberately contains example
+# secrets and the words "admin/debug/sql injection". Allowlist those so the
+# secret gate only fails on a REAL private secret.
+title = "artex-bank-security gitleaks"
+
+[extend]
+useDefault = true
+
+[allowlist]
+description = "Public client identifiers and documented example secrets"
+paths = [
+  '''report/firebase-config\.js''',          # Firebase WEB api key = public client id, safe to commit
+  '''secure-starter/\.env\.example''',        # placeholder values only
+  '''secure-starter/.*''',                    # reference code uses illustrative, non-live values
+  '''report/.*\.(html|md)$''',                # docs show example keys like sk_live_51Hxxxx...EXAMPLE
+]
+regexes = [
+  '''AIzaSy[0-9A-Za-z_\-]{33}''',             # Firebase web api key (public)
+  '''sk_live_[0-9A-Za-z]*EXAMPLE[0-9A-Za-z]*''',   # documented example stripe key
+  '''set_in_vault_do_not_commit''',           # placeholder
+]

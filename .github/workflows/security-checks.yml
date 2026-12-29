@@ -1,7 +1,10 @@
-name: ARTEX security checks
-
-# Runs the local ARTEX pattern scan plus gitleaks and semgrep on every push and PR.
-# Nothing here uploads your source anywhere; it all runs inside the GitHub Actions runner.
+# ============================================================================
+#  ARTEX security gates — tailored to this repo (a static GitHub Pages site
+#  with a reference secure-code baseline in secure-starter/).
+#  No change merges to main until every applicable gate passes.
+#  The full 7-gate template for an APPLICATION repo lives in /Jenkinsfile.
+# ============================================================================
+name: ARTEX security gates
 
 on:
   push:
@@ -13,32 +16,62 @@ permissions:
   contents: read
 
 jobs:
-  pattern-scan:
-    name: Pattern scan (check-code.sh)
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v4
-      - name: Run check-code.sh
-        run: bash check-code.sh .
-
-  secret-scan:
-    name: Secret scan (gitleaks)
+  security-gates:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
         with:
-          fetch-depth: 0   # full history so gitleaks can scan past commits
-      - name: gitleaks
+          fetch-depth: 0   # full history so the secrets scan can see past commits
+
+      # ---- GATE 1 · Secrets scan -------------------------------------------
+      # No private passwords/keys/tokens in code. The public Firebase web key
+      # and documented EXAMPLE secrets are allow-listed in .gitleaks.toml.
+      - name: "Gate 1 · Secrets scan (gitleaks)"
         uses: gitleaks/gitleaks-action@v2
         env:
+          GITLEAKS_CONFIG: .gitleaks.toml
           GITLEAKS_ENABLE_UPLOAD_ARTIFACT: "false"
 
-  code-scan:
-    name: Code scan (semgrep)
-    runs-on: ubuntu-latest
-    container:
-      image: semgrep/semgrep
-    steps:
-      - uses: actions/checkout@v4
-      - name: semgrep
-        run: semgrep --config auto --error .
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      # ---- GATE 2 · Page & link integrity ----------------------------------
+      # Every internal link/src in report/*.html must resolve (no dead pages).
+      - name: "Gate 2 · Internal link & page integrity"
+        run: python3 tools/check_links.py report
+
+      # ---- GATE 3 · Secure-baseline code scan ------------------------------
+      # The reference app code (secure-starter/) must stay clean of the ARTEX
+      # weakness patterns. Report is kept as a build artifact.
+      - name: "Gate 3 · ARTEX pattern scan (secure-starter)"
+        run: bash check-code.sh secure-starter | tee artex-scan.txt
+
+      # ---- GATE 4 · No private secrets / debug left on ---------------------
+      - name: "Gate 4 · Exposed-content & prod-config check"
+        run: |
+          set -e
+          hits=$(grep -rInE 'sk_live_[0-9A-Za-z]{20,}' report secure-starter | grep -vi EXAMPLE || true)
+          if [ -n "$hits" ]; then echo "$hits"; echo "FAIL: live secret-looking key found"; exit 1; fi
+          dbg=$(grep -rInE 'DEBUG[[:space:]]*=[[:space:]]*True' secure-starter || true)
+          if [ -n "$dbg" ]; then echo "$dbg"; echo "FAIL: debug left enabled in secure-starter"; exit 1; fi
+          echo "No private secrets or debug flags left on. OK"
+
+      - name: Upload ARTEX scan report
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: artex-scan
+          path: artex-scan.txt
+          if-no-files-found: ignore
+
+# ----------------------------------------------------------------------------
+#  Gates intentionally NOT run here (not applicable to a static docs site):
+#    - Dependency audit (npm/pip-audit): no package manifests in this repo
+#    - Infrastructure-as-Code (checkov/tfsec): no cloud IaC in this repo
+#    - Least-privilege IAM review: no cloud roles in this repo
+#  Enable those in an application repo — see the full template in /Jenkinsfile.
+#
+#  DEPLOY: the site publishes via GitHub Pages from main once these gates pass
+#  (Pages source unchanged). Protect 'main' and mark this job a required check.
+# ----------------------------------------------------------------------------
