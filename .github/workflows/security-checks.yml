@@ -43,21 +43,15 @@ jobs:
 
       # ---- GATE 4 · Dependencies, containers & patches ---------------------
       - name: "Gate 4 · Dependencies & patches (Trivy)"
-        uses: aquasecurity/trivy-action@0.24.0
-        with:
-          scan-type: fs
-          scanners: vuln
-          severity: CRITICAL,HIGH
-          ignore-unfixed: true
-          exit-code: "1"
+        run: |
+          curl -sfL https://raw.githubusercontent.com/aquasecurity/trivy/main/contrib/install.sh | sudo sh -s -- -b /usr/local/bin
+          trivy fs --scanners vuln --severity CRITICAL,HIGH --ignore-unfixed --exit-code 1 .
 
       # ---- GATE 5 · Infrastructure-as-Code ---------------------------------
       - name: "Gate 5 · Infrastructure-as-Code (Checkov)"
-        uses: bridgecrewio/checkov-action@v12
-        with:
-          directory: .
-          quiet: true
-          soft_fail: false
+        run: |
+          pip install --quiet checkov
+          checkov -d . --compact --quiet
 
       # ---- GATE 6 · Least privilege ----------------------------------------
       - name: "Gate 6 · Least privilege"
