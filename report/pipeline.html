@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>CI Security Pipeline — ARTEX</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=Inter:wght@400;500;600&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
+<style>
+  :root{--bg:#0a0f16;--panel:#121a28;--line:#223044;--line2:#2d4056;--ink:#e8eef6;--mut:#9fb2c8;--dim:#6f8299;--cyan:#35d0c0;--cyan-dim:#1d7a72;--green:#4cc38a;--red:#e65c5c;--amber:#f0a83a}
+  *{box-sizing:border-box}
+  body{margin:0;background:radial-gradient(1000px 520px at 85% -10%,rgba(53,208,192,.10),transparent 60%),var(--bg);color:var(--ink);font-family:'Inter',system-ui,sans-serif;line-height:1.6}
+  .wrap{max-width:780px;margin:0 auto;padding:0 18px 70px}
+  a{color:var(--cyan)}
+  header{padding:44px 0 6px}
+  .tag{display:inline-flex;align-items:center;gap:8px;font-family:'JetBrains Mono',monospace;font-size:12px;letter-spacing:.14em;text-transform:uppercase;color:var(--cyan);border:1px solid var(--cyan-dim);background:rgba(53,208,192,.07);padding:6px 12px;border-radius:999px}
+  .dot{width:7px;height:7px;border-radius:50%;background:var(--cyan)}
+  h1{font-family:'Space Grotesk',sans-serif;font-weight:700;font-size:clamp(26px,5vw,38px);margin:14px 0 10px}
+  .lede{font-size:15.5px;color:var(--mut);max-width:620px}
+  .nav{margin:16px 0 4px;font-size:14px}
+  .nav a{text-decoration:none;border:1px solid var(--line2);padding:6px 13px;border-radius:999px;margin:0 7px 7px 0;display:inline-block;color:var(--mut)}
+  .status{display:flex;align-items:center;gap:12px;flex-wrap:wrap;border:1px solid var(--line);border-radius:12px;padding:14px 16px;margin:16px 0;background:var(--panel)}
+  .status img{height:22px}
+  .status a{font-family:'JetBrains Mono',monospace;font-size:12.5px}
+  .flow{margin:24px 0}
+  .node{border-radius:10px;padding:12px 16px;text-align:center;font-weight:600}
+  .start{background:#0e1623;border:1px solid var(--line2);color:var(--ink);font-family:'JetBrains Mono',monospace;font-size:13px}
+  .arrow{text-align:center;color:var(--green);font-size:20px;line-height:1.1;margin:4px 0}
+  .gate{display:flex;align-items:center;gap:12px;border:1px solid var(--line);border-radius:12px;padding:12px 14px;background:var(--panel)}
+  .gnum{flex-shrink:0;width:34px;height:34px;border-radius:50%;background:rgba(53,208,192,.12);border:1px solid var(--cyan-dim);color:var(--cyan);font-family:'JetBrains Mono',monospace;font-weight:700;display:flex;align-items:center;justify-content:center}
+  .gbody{flex:1;min-width:0}
+  .gt{font-family:'Space Grotesk',sans-serif;font-weight:600;font-size:15px}
+  .gtool{font-family:'JetBrains Mono',monospace;font-size:10.5px;color:var(--dim);border:1px solid var(--line2);border-radius:5px;padding:1px 6px;margin-left:4px;white-space:nowrap}
+  .gd{font-size:12.8px;color:var(--mut);margin-top:2px}
+  .gfail{flex-shrink:0;font-family:'JetBrains Mono',monospace;font-size:10px;color:var(--red);border:1px solid rgba(230,92,92,.35);border-radius:6px;padding:3px 7px;white-space:nowrap}
+  .deploy{background:#14623f;border:1px solid #1b8a5a;color:#eafff5}
+  .deploy .sub{font-weight:400;font-size:12.5px;color:#bdf0d4}
+  .how{border-top:1px solid var(--line);margin-top:30px;padding-top:20px}
+  .how h2{font-family:'Space Grotesk',sans-serif;font-size:20px;margin:0 0 8px}
+  .how p{font-size:14px;color:#d6e2f0}
+  .demo{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:12px}
+  @media(max-width:600px){.demo{grid-template-columns:1fr} .gfail{display:none}}
+  .card{border:1px solid var(--line);border-radius:10px;padding:12px 14px;background:var(--panel);font-size:13px}
+  .card.bad{border-left:3px solid var(--red)} .card.good{border-left:3px solid var(--green)}
+  .card h4{margin:0 0 6px;font-family:'Space Grotesk',sans-serif;font-size:14px}
+  .card code{font-family:'JetBrains Mono',monospace;font-size:11.5px;color:#f3b9b9;display:block;white-space:pre-wrap;line-height:1.5}
+  .card.good code{color:#bdf0d4}
+  .foot{border-top:1px solid var(--line);margin-top:30px;padding-top:16px;font-size:12px;color:var(--dim)}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <span class="tag"><span class="dot"></span> CI Security Pipeline</span>
+  <h1>Stage 1 — Security Gate</h1>
+  <p class="lede">No release reaches production until all 7 gates pass. Any failure stops the build and names the exact item to fix. These gates close the forgotten pages, leaked keys, weak passwords and unpatched flaws that AI-driven attacks exploit.</p>
+  <div class="nav"><a href="index.html">Report</a><a href="learn.html">Engineers vs attackers</a><a href="check.html">Check your code</a><a href="scorecard.html">Self-assessment</a></div>
+</header>
+
+<div class="status">
+  <a href="https://github.com/venu-madhav-mahadevu/artex-bank-security/actions/workflows/security-checks.yml"><img alt="pipeline status" src="https://github.com/venu-madhav-mahadevu/artex-bank-security/actions/workflows/security-checks.yml/badge.svg"></a>
+  <span style="font-size:12.5px;color:var(--mut)">Live status of the gates &mdash; </span>
+  <a href="https://github.com/venu-madhav-mahadevu/artex-bank-security/actions">open the pipeline on GitHub &rarr;</a>
+</div>
+
+<div class="flow">
+  <div class="node start">Code commit  →  Build</div>
+  <div class="arrow">&#8595;</div>
+  
+  <div class="gate">
+      <div class="gnum">1</div>
+      <div class="gbody"><div class="gt">Gate 1 · Secrets scan <span class="gtool">Gitleaks / TruffleHog</span></div><div class="gd">No keys, passwords or tokens in code. Public client ids &amp; example values are allow-listed.</div></div>
+      <div class="gfail" title="If this gate fails, the build stops">✗ fail → stop</div>
+    </div>
+<div class="gate">
+      <div class="gnum">2</div>
+      <div class="gbody"><div class="gt">Gate 2 · Exposed surface inventory <span class="gtool">route vs approved list</span></div><div class="gd">Every URL/endpoint the release exposes is checked. Any stray test page, debug route or old API fails the build.</div></div>
+      <div class="gfail" title="If this gate fails, the build stops">✗ fail → stop</div>
+    </div>
+<div class="gate">
+      <div class="gnum">3</div>
+      <div class="gbody"><div class="gt">Gate 3 · Default credentials &amp; MFA <span class="gtool">config scan</span></div><div class="gd">No vendor-default passwords anywhere; MFA required on all admin access.</div></div>
+      <div class="gfail" title="If this gate fails, the build stops">✗ fail → stop</div>
+    </div>
+<div class="gate">
+      <div class="gnum">4</div>
+      <div class="gbody"><div class="gt">Gate 4 · Dependencies &amp; patches <span class="gtool">Snyk / Trivy</span></div><div class="gd">Libraries, containers and OS scanned. Any Critical/High with an available fix fails the build.</div></div>
+      <div class="gfail" title="If this gate fails, the build stops">✗ fail → stop</div>
+    </div>
+<div class="gate">
+      <div class="gnum">5</div>
+      <div class="gbody"><div class="gt">Gate 5 · Infrastructure-as-Code <span class="gtool">Checkov / tfsec</span></div><div class="gd">No open ports, public storage or broad firewall rules in cloud config.</div></div>
+      <div class="gfail" title="If this gate fails, the build stops">✗ fail → stop</div>
+    </div>
+<div class="gate">
+      <div class="gnum">6</div>
+      <div class="gbody"><div class="gt">Gate 6 · Least privilege <span class="gtool">IAM scan</span></div><div class="gd">No service account or key with wildcard / full access.</div></div>
+      <div class="gfail" title="If this gate fails, the build stops">✗ fail → stop</div>
+    </div>
+<div class="gate">
+      <div class="gnum">7</div>
+      <div class="gbody"><div class="gt">Gate 7 · Production config <span class="gtool">config scan</span></div><div class="gd">Debug OFF, generic error pages, TLS 1.2+ enforced.</div></div>
+      <div class="gfail" title="If this gate fails, the build stops">✗ fail → stop</div>
+    </div>
+  <div class="arrow">&#8595;</div>
+  <div class="node deploy">✓ All 7 gates passed<div class="sub">Deploy to Production</div></div>
+</div>
+
+<div class="how">
+  <h2>How it works</h2>
+  <p>Each gate is a stage in the pipeline. A gate that finds a problem exits with an error, which <b>fails the build immediately</b> &mdash; the later gates and the deploy never run, and the failing stage tells you exactly what to fix. When all seven pass, the release is allowed through. It runs automatically on every code change (push / pull request).</p>
+  <div class="demo">
+    <div class="card bad"><h4>✗ A release with a problem</h4><code>Gate 1 · Secrets scan
+FAIL: AWS key in config.js
+→ build stopped</code></div>
+    <div class="card good"><h4>✓ A clean release</h4><code>Gate 1 … Gate 7
+All checks passed
+→ deploy to production</code></div>
+  </div>
+</div>
+
+<div class="how">
+  <h2>Run the same checks locally</h2>
+  <p>The gate logic is also packaged to run on a developer machine &mdash; no install needed for the pattern scan (grep only). See the <a href="check.html">Check your code</a> page.</p>
+</div>
+
+<div class="foot">Pipeline files: <a href="https://github.com/venu-madhav-mahadevu/artex-bank-security/blob/main/.github/workflows/security-checks.yml">GitHub Actions workflow</a> &middot; <a href="https://github.com/venu-madhav-mahadevu/artex-bank-security/blob/main/Jenkinsfile">Jenkinsfile</a>. The status badge and GitHub links open on github.com (blocked on some corporate networks; open fine elsewhere).</div>
+</div>
+</body>
+</html>
